@@ -606,7 +606,7 @@ function storyOf(q,topic){
 }
 
 /* ───────────── 풀이 ───────────── */
-function showReading(){
+function showReading(restored){
   const q=$("#question").value.trim();
   const majors=picked.filter(c=>c.major).length;
   const revs=picked.filter(c=>c.reversed).length;
@@ -635,7 +635,8 @@ function showReading(){
   $("#siaSay").innerHTML=`<div class="who">🔮 시아의 한마디</div>${siaComment(q,majors,revs,els,domEl)}`;
   $("#stepRead").classList.remove("hidden");
   $("#stepRead").scrollIntoView({behavior:"smooth"});
-  saveHistory(q);
+  if(!restored) saveHistory(q);
+  $("#stepRead h2").textContent="⑤ 풀이";
 }
 
 function siaComment(q,majors,revs,els,domEl){
@@ -682,12 +683,25 @@ function readingText(){
 $("#btnCopy").onclick=()=>{navigator.clipboard.writeText(readingText()).then(()=>toast("풀이를 복사했어"),()=>toast("복사 실패. 직접 드래그해서 복사해"))};
 function saveHistory(q){
   const h=JSON.parse(localStorage.getItem("siaTarot")||"[]");
-  h.unshift({d:new Date().toLocaleString("ko-KR"),s:spread.name,q,c:picked.map(c=>c.ko+(c.reversed?"(역)":""))});
-  localStorage.setItem("siaTarot",JSON.stringify(h.slice(0,30)));renderHistory();
+  h.unshift({d:new Date().toLocaleString("ko-KR"),s:spread.name,sid:spread.id,t:$("#topic").value,q,c:picked.map(c=>c.ko+(c.reversed?"(역)":""))});
+  localStorage.setItem("siaTarot",JSON.stringify(h.slice(0,50)));renderHistory();
 }
 function renderHistory(){
   const h=JSON.parse(localStorage.getItem("siaTarot")||"[]");
-  $("#history").innerHTML=h.length?h.map(x=>`<div class="h">${x.d} · <b>${x.s}</b>${x.q?" · “"+esc(x.q)+"”":""}<br>${x.c.join(" / ")}</div>`).join(""):`<div class="h">아직 기록이 없어.</div>`;
+  $("#history").innerHTML=h.length?h.map((x,i)=>`<div class="h" data-i="${i}" style="cursor:pointer">${x.d} · <b>${x.s}</b>${x.q?" · “"+esc(x.q)+"”":""}<br>${x.c.join(" / ")}<br><span style="color:var(--gold)">▸ 눌러서 풀이 다시 보기</span></div>`).join(""):`<div class="h">아직 기록이 없어.</div>`;
+  document.querySelectorAll("#history .h[data-i]").forEach(el=>el.onclick=()=>reopen(h[+el.dataset.i]));
+}
+// 지난 점괘 다시 열기: 저장된 카드 이름으로 같은 카드·방향을 복원
+function reopen(x){
+  const all=buildDeck();
+  const sp=SPREADS.find(s=>s.id===x.sid)||SPREADS.find(s=>s.name===x.s);
+  const cards=x.c.map(n=>{const rev=n.endsWith("(역)"),ko=rev?n.slice(0,-3):n,c=all.find(k=>k.ko===ko);return c?{...c,reversed:rev}:null});
+  if(!sp||cards.includes(null)||cards.length!==sp.pos.length){toast("이 기록은 다시 열 수 없어");return}
+  spread=sp;renderSpreads();picked=cards;
+  $("#question").value=x.q||"";$("#topic").value=x.t||"auto";
+  ["#stepPick","#stepBoard"].forEach(s=>$(s).classList.add("hidden"));
+  showReading(true);
+  $("#stepRead h2").textContent=`⑤ 풀이 (지난 점괘 · ${x.d})`;
 }
 $("#btnClear").onclick=()=>{if(confirm("지난 점괘 기록을 모두 지울까?")){localStorage.removeItem("siaTarot");renderHistory()}};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800)}
