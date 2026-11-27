@@ -136,6 +136,10 @@
     <h2 style="margin-top:20px">② 질문을 적어</h2>
     <textarea id="question" placeholder="예) 이번 달 새로 시작하는 일, 밀어붙여도 될까?  — 질문이 흐리면 답도 흐려."></textarea>
     <div class="row">
+      <label class="chk">주제
+      <select id="topic" style="background:#0d0a1f;color:var(--ink);border:1px solid #d8b46a55;border-radius:8px;padding:6px">
+        <option value="auto">질문 보고 자동</option><option value="love">연애·관계</option><option value="money">돈·투자</option>
+        <option value="work">일·사업·진로</option><option value="general">전반</option></select></label>
       <label class="chk"><input type="checkbox" id="useRev" checked> 역방향 카드 포함</label>
       <span style="flex:1"></span>
       <button id="btnShuffle">카드 섞기</button>
@@ -164,8 +168,9 @@
     <div class="stats" id="stats"></div>
     <div class="reading" id="reading"></div>
     <div class="sia" id="siaSay" style="margin-top:16px"></div>
+    <p class="hint">여기 풀이는 정해진 규칙으로 조합한 거야. 네 상황에 딱 맞춘 긴 풀이가 필요하면 '풀이 복사'를 눌러 시아 채팅방에 붙여넣고, 상황을 한두 줄 덧붙여.</p>
     <div class="row" style="justify-content:center;margin-top:18px">
-      <button id="btnCopy" class="ghost">풀이 복사</button>
+      <button id="btnCopy" class="ghost">풀이 복사 (시아에게 보내기용)</button>
       <button id="btnAgain">새로 점치기</button>
     </div>
   </section>
@@ -509,6 +514,97 @@ $("#btnOpenAll").onclick=()=>{
   document.querySelectorAll("#board .slot").forEach((s,i)=>setTimeout(()=>openCard(s.querySelector(".flip"),picked[i],s),i*180));
 };
 
+/* ───────────── 질문 맞춤 풀이 엔진 ───────────── */
+const TOPIC_NAME={love:"연애·관계",money:"돈·투자",work:"일·사업·진로",general:"전반"};
+const TOPIC_KW={
+ love:["연애","사랑","좋아","남자","여자","남친","여친","애인","썸","고백","재회","헤어","이별","결혼","궁합","상대","그 사람","연락","짝사랑","소개팅","배우자","관계","친구","인간관계","가족"],
+ money:["돈","투자","주식","코인","재물","재테크","부동산","대출","빚","수입","월급","매수","매도","수익","손실","금전","자산","적금","로또","펀드"],
+ work:["일","회사","사업","이직","취업","직장","승진","면접","시험","합격","진로","창업","가게","장사","계약","프로젝트","상사","동료","공부","자격증","퇴사","매출","영업","개업"]
+};
+function detectTopic(q){
+  const sel=$("#topic").value; if(sel!=="auto") return sel;
+  let best="general",bs=0;
+  for(const t in TOPIC_KW){const sc=TOPIC_KW[t].filter(k=>q.includes(k)).length; if(sc>bs){bs=sc;best=t}}
+  return best;
+}
+const MAJ_CAT=[
+ ["계산 없이 시작되는 설레는 인연이야. 가볍게 시작되는 만큼 깊이는 아직 몰라.","충동 지출이나 검증 안 한 투자를 조심해. 잃어도 괜찮은 소액으로 시험하는 건 괜찮아.","경험이 없어도 새 분야에 뛰어들 만한 시기야. 대신 퇴로는 하나 남겨둬."],
+ ["네가 먼저 움직이면 관계가 만들어져. 기다리지 말고 먼저 말을 걸어.","수완으로 돈을 만드는 흐름이야. 부업, 영업, 협상에 유리해.","기획한 걸 실행으로 옮기기 좋은 때야. 능력을 직접 보여줘."],
+ ["아직 말하지 않은 마음이 있어. 썸이나 짝사랑 단계라서 서두르면 깨져.","정보가 다 공개되지 않았어. 투자 결정은 미루고 더 공부해.","드러나지 않은 내부 사정이 있어. 판단 전에 조용히 파악부터 해."],
+ ["따뜻하고 풍요로운 관계야. 전통적으로 결혼과 임신의 상징이기도 해.","꾸준히 키운 자산이 자라는 흐름이야. 단기 매매보다 키우는 쪽이 맞아.","기획이나 창작이 결실을 맺어. 사람을 키우는 역할에도 좋아."],
+ ["책임감 있고 안정적인 관계야. 다만 한쪽이 통제하려 들 수 있어.","예산과 규칙을 세워서 체계적으로 관리할 때야.","리더십과 권한이 주어지는 흐름이야. 조직의 구조를 잡아."],
+ ["정식 관계, 결혼, 소개 같은 전통적인 형태의 인연이야. 집안 이야기가 나올 수도 있어.","보수적으로 운용하고 전문가 조언을 따르는 게 맞아.","상사나 멘토의 도움, 자격증, 제도권 안에서의 길이 열려."],
+ ["강하게 끌리는 사이고, 관계를 결정해야 하는 때야.","네 가치관에 맞는 선택을 해야 해. 파트너와 같이 정하는 돈 문제일 수도 있어.","동업이나 파트너십, 아니면 진로가 갈리는 갈림길이야."],
+ ["주도권을 잡고 적극적으로 밀어붙이는 연애야.","공격적으로 가도 되지만 방향이 분명해야 해.","경쟁에서 이기고 프로젝트를 밀고 나가는 흐름이야."],
+ ["인내로 관계를 다듬는 시기야. 상대 감정을 부드럽게 받아줘.","충동 매매만 참아도 이겨. 감정을 다스리는 게 곧 수익이야.","끈기 있게 버티면 인정받아."],
+ ["연애보다 너 자신을 먼저 정리할 시기야.","남 따라 투자하지 마. 혼자 공부하고 신중하게 가.","전문성을 깊이 파거나 혼자 연구하는 일에 맞아."],
+ ["타이밍이 맞물리는 인연이야. 재회의 상징이기도 해.","흐름이 바뀌는 전환기야. 올라갈 수도 내려갈 수도 있으니 대비해.","이직이나 변화의 기회가 오는 전환점이야."],
+ ["주고받는 게 균형 잡혀야 하는 관계야. 혼인이나 이혼 같은 법적 정리를 뜻하기도 해.","계약, 세금, 정산의 문제야. 숫자대로 따져.","공정한 평가를 받아. 계약이나 법무 문제가 걸려 있을 수 있어."],
+ ["기다리는 연애야. 한쪽이 희생하고 있지 않은지 봐.","자금이 묶이는 시기야. 당분간 손 놓고 기다려.","정체기야. 관점을 바꾸면 길이 보여."],
+ ["관계가 끝나거나, 완전히 새로운 국면으로 넘어가.","손절하고 정리할 때야. 구조를 다시 짜.","하던 일을 정리하고 업무가 바뀌는 흐름이야."],
+ ["서서히 서로 맞춰가는 관계야.","분산해서 무리 없이 운용해.","협업을 조율하면서 꾸준히 가면 돼."],
+ ["강한 집착이나 육체적 끌림이 있는, 끊기 힘든 관계야.","빚, 도박 같은 투자, 충동 소비를 경계해.","돈에 묶인 일이나 불건전한 조건이 걸려 있을 수 있어."],
+ ["갑작스러운 충돌이나 이별, 숨겼던 게 드러나는 일을 뜻해.","급락이나 예상 못 한 손실에 대비해.","조직이 급변하거나 계획이 무너질 수 있어. 리스크부터 점검해."],
+ ["마음이 회복되는 시기고, 희망적인 인연이야.","천천히 회복되는 장기적인 흐름이야.","비전이 생기고 평판이 회복돼. 장기 목표를 세워."],
+ ["상대 마음이 불분명하고 오해나 숨기는 게 있을 수 있어.","불확실한 정보와 사기를 조심해.","정보가 부족해. 불확실하면 판단을 보류해."],
+ ["행복하고 떳떳하게 드러내는 연애야.","수익과 성과가 뚜렷해.","성공하고 인정받는 순조로운 흐름이야."],
+ ["다시 연락이 오거나 관계를 다시 따져보는 때야.","과거에 한 투자의 결과를 정산해.","재도전, 복귀, 평가의 시기야."],
+ ["관계가 완성되는 결혼과 안정의 카드야.","목표에 닿아. 한 사이클의 수익을 실현할 때야.","프로젝트가 완성돼. 해외 진출이나 확장에도 좋아."]
+];
+const MAJ_ADV=["작게라도 일단 시작해. 안전장치는 하나 챙기고.","생각만 하지 말고 오늘 하나라도 실행해.","결정은 미루고 정보를 더 모아. 직감은 메모해 둬.","서두르지 말고 키워. 너 자신도 돌보고.","원칙과 계획을 글로 정해.","경험자나 전문가에게 물어봐.","진짜 원하는 걸 한 문장으로 정하고 나서 골라.","방향을 정했으면 흔들리지 말고 밀어붙여.","감정적으로 반응하지 말고 한 박자 참아.","혼자 정리할 시간을 따로 잡아.","흐름이 바뀌니까 움직일 준비를 해 둬.","사실과 숫자로 따지고 계약서를 확인해.","억지로 밀지 말고 관점을 바꿔 봐.","끝난 건 정리하고 놓아.","극단은 피하고 중간에서 조금씩 가.","너를 묶는 게 뭔지 적어 보고 하나만 끊어 봐.","무너질 걸 붙잡지 말고 대비책부터 세워.","회복이 먼저야. 장기 목표를 다시 세워.","확인 안 된 건 믿지 말고 직접 확인해.","숨기지 말고 드러내서 추진해.","미뤄 둔 결정에 답해.","마무리를 짓고 다음 단계로 가."];
+const SUIT_T={wands:"일·도전",cups:"마음·관계",swords:"생각·대화",pentacles:"돈·실무"};
+const RANK_ADV=["{T}에서 새로 시작할 걸 하나 정해서 바로 움직여.","{T}의 계획을 구체적으로 세우고 방향을 정해.","{T}의 범위를 더 넓혀 봐.","{T}의 기반을 다지고 한 번 숨을 골라.","{T}에서 부딪히는 게 있어. 싸울 가치가 있는지부터 따져.","{T}에서 주고받는 균형을 맞춰.","{T}에서 네 입장을 점검하고 지킬 건 지켜.","{T}에서 속도를 내되 실수는 다시 확인해.","{T}에서 거의 다 왔어. 조금만 더 버텨.","{T}의 짐이 너무 많아. 덜어낼 걸 골라.","{T}에 관해 새로 배우고 소식을 모아.","{T}에서 행동하되 무모하지는 않게.","{T}을(를) 안에서 차분하게 다스려.","{T}에서 책임지고 결정을 내려."];
+const SUIT_LENS={
+ wands:{love:"완드는 연애에서 끌림과 열정의 온도를 보여줘.",money:"완드는 돈 자체보다 돈을 버는 추진력과 일을 말해.",work:"완드는 일 질문에 가장 직접적인 카드야. 추진력과 도전을 뜻해.",general:"완드는 의지와 행동의 카드야."},
+ cups:{love:"컵은 연애 질문에 가장 직접적인 카드야. 마음 그 자체를 말해.",money:"돈 질문에 컵이 나오면 감정이 돈 판단에 섞여 있을 때가 많아.",work:"컵은 일에서 사람, 분위기, 만족감을 말해.",general:"컵은 감정과 관계의 카드야."},
+ swords:{love:"소드는 연애에서 말, 오해, 갈등, 결단을 말해.",money:"소드는 돈에서 판단, 정보, 계약 조건을 말해.",work:"소드는 일에서 판단, 경쟁, 소통 문제를 말해.",general:"소드는 생각과 판단의 카드야."},
+ pentacles:{love:"펜타클은 연애에서 현실 조건, 안정, 시간과 돈을 말해.",money:"펜타클은 돈 질문에 가장 직접적인 카드야.",work:"펜타클은 일에서 실무, 급여, 성과, 기술을 말해.",general:"펜타클은 현실과 물질의 카드야."}
+};
+function posFrame(pos){
+  const R=[["과거","이 자리는 지금 상황을 만든 원인이야."],["무의식","겉으로는 안 보이는, 밑바닥에 깔린 뿌리야."],["의식","네가 의식적으로 바라는 목표야."],["현재","지금 네가 서 있는 상황이야."],["교차","지금 상황을 돕거나 막는 힘이야."],
+   ["미래","지금대로 가면 향하는 방향이야. 정해진 결말은 아니야."],["최종","지금 흐름이 이어졌을 때 닿는 곳이야. 바꿀 수 있어."],["결과","그 선택을 했을 때 예상되는 결과의 상징이야."],["과정","그 선택을 하면 겪게 될 과정이야."],
+   ["흐름","관계가 지금대로 갈 때의 방향이야. 정해진 결말은 아니야."],["나의 마음","네 속마음이야."],["상대","상대가 겉으로 보이는 모습이야. 상대 속마음을 단정하는 건 아니야."],["걸림돌","관계를 막고 있는 거야."],
+   ["태도","네가 이 일을 대하는 방식이야."],["환경","주변 사람과 환경이야."],["희망","네가 바라면서도 두려워하는 거야."],["메시지","오늘 네게 필요한 말이야."],["지금의 나","지금 너의 상태야."]];
+  for(const [k,v] of R) if(pos.includes(k)) return v; return "";
+}
+function topicText(c,topic){
+  if(c.major){
+    if(topic==="general") return c.reversed?c.rev:c.up;
+    const t=MAJ_CAT[c.num][{love:0,money:1,work:2}[topic]];
+    return c.reversed?`원래는 "${t}" 하는 카드인데, 역방향이라 이 기운이 막히거나 엇나가 있어. ${c.rev}`:t;
+  }
+  return `${SUIT_LENS[c.suit][topic]} ${c.reversed?c.rev:c.up}`;
+}
+function advice(c){
+  if(c.reversed) return `먼저 이걸 경계해: ${c.rev.split(/[.,]/)[0]}. 이게 풀려야 '${c.kw.split("·")[0]}'의 좋은 쪽이 열려.`;
+  return c.major?MAJ_ADV[c.num]:RANK_ADV[c.rank].replace("{T}",SUIT_T[c.suit]);
+}
+function kwOf(c){return `<b>${c.ko}${c.reversed?"(역)":""}</b>('${c.kw.split("·")[0]}')`}
+function kw1(c){return c.kw.split("·")[0]}
+function storyOf(q,topic){
+  const P=picked,adv=advice;
+  const head=q?`네 질문은 "<b>${esc(q)}</b>"이고, 나는 이걸 <b>${TOPIC_NAME[topic]}</b> 질문으로 읽었어.`:`질문이 없어서 <b>${TOPIC_NAME[topic]}</b> 관점으로 읽었어.`;
+  let body="";
+  switch(spread.id){
+   case "one": body=`오늘 나온 건 ${kwOf(P[0])}야. ${topicText(P[0],topic)}<br><br><b>오늘 할 일:</b> ${adv(P[0])}`;break;
+   case "three": body=`원인은 ${kwOf(P[0])}, 지금은 ${kwOf(P[1])}, 이대로 가면 ${kwOf(P[2])} 쪽이야.<br><br>
+     쉽게 말하면, '${kw1(P[0])}'에서 시작된 일이 지금 '${kw1(P[1])}' 상태로 와 있고, 아무것도 안 바꾸면 '${kw1(P[2])}' 쪽으로 흘러가.<br><br>
+     <b>그래서 지금 할 일:</b> ${adv(P[1])}<br><b>미래 카드를 보고 대비할 것:</b> ${adv(P[2])}`;break;
+   case "love": body=`너는 지금 ${kwOf(P[0])}, 상대는 겉으로 ${kwOf(P[1])}, 둘 사이는 ${kwOf(P[2])}야.<br>
+     걸리는 건 ${kwOf(P[3])}이고, 흐름은 ${kwOf(P[4])} 쪽이야.<br><br>
+     <b>관계를 위해 할 일:</b> ${adv(P[3])}<br><b>너 자신에게:</b> ${adv(P[0])}<br><br>
+     <i>상대 카드는 상대가 보이는 모습의 상징이지 속마음의 증거가 아니야. 진짜 마음은 대화로 확인해.</i>`;break;
+   case "choice": body=`지금 너는 ${kwOf(P[0])}.<br><br>
+     <b>A를 고르면</b> ${kwOf(P[1])}를 거쳐 ${kwOf(P[2])}에 닿는 그림이야. ${topicText(P[2],topic)}<br><br>
+     <b>B를 고르면</b> ${kwOf(P[3])}를 거쳐 ${kwOf(P[4])}에 닿는 그림이야. ${topicText(P[4],topic)}`;break;
+   case "celtic": body=`핵심은 ${kwOf(P[0])}이고, 여기에 ${kwOf(P[1])}가 얽혀 있어.<br>
+     뿌리는 ${kwOf(P[3])}, 네가 바라는 건 ${kwOf(P[2])}야. 최근엔 ${kwOf(P[4])}를 지나왔고, 곧 ${kwOf(P[5])}가 와.<br>
+     너의 태도는 ${kwOf(P[6])}, 주변은 ${kwOf(P[7])}, 마음 한구석의 희망과 두려움은 ${kwOf(P[8])}.<br>
+     그 끝은 ${kwOf(P[9])}야.<br><br><b>지금 할 일:</b> ${adv(P[0])}<br><b>태도에서 바꿀 것:</b> ${adv(P[6])}`;break;
+  }
+  return `<div class="item" style="border-color:var(--rose)"><h3>한눈에 정리</h3><p>${head}</p><p>${body}</p></div>`;
+}
+
 /* ───────────── 풀이 ───────────── */
 function showReading(){
   const q=$("#question").value.trim();
@@ -523,12 +619,16 @@ function showReading(){
    <div class="stat"><b>${revs}</b><span>역방향</span></div>
    ${Object.entries(els).map(([k,v])=>`<div class="stat"><b style="color:${{"불":"var(--fire)","물":"var(--water)","공기":"var(--air)","흙":"var(--earth)"}[k]}">${v}</b><span>${k}</span></div>`).join("")}`;
 
-  $("#reading").innerHTML=(q?`<div class="item" style="border-color:var(--rose)"><h3>질문</h3><p>${esc(q)}</p></div>`:"")+
+  const topic=detectTopic(q);
+  $("#reading").innerHTML=storyOf(q,topic)+
    picked.map((c,i)=>`
     <div class="item">
       <h3>${i+1}. ${spread.pos[i]} — ${c.ko}${c.reversed?" (역방향)":""}<small>${c.en}</small></h3>
       <span class="tag">${c.major?"대아르카나 "+ROMAN[c.num]:"소아르카나 · "+SUITS[c.suit].el}</span><span class="tag">${c.kw}</span>
-      <p>${c.reversed?c.rev:c.up}</p>
+      <p><b style="color:var(--gold)">이 자리의 의미</b> · ${posFrame(spread.pos[i])}</p>
+      <p><b style="color:var(--gold)">${TOPIC_NAME[topic]}로 보면</b> · ${topicText(c,topic)}</p>
+      ${topic!=="general"?`<p style="color:var(--dim)">카드 본래 뜻 · ${c.reversed?c.rev:c.up}</p>`:""}
+      <p><b style="color:var(--gold)">해볼 것</b> · ${advice(c)}</p>
       <p class="sym">🜲 근거가 된 상징: ${c.sym}${c.reversed?" 역방향은 그 기운이 막히거나, 안으로 향하거나, 지나친 상태로 읽어.":""}</p>
     </div>`).join("");
 
@@ -575,7 +675,7 @@ function readingText(){
   const q=$("#question").value.trim();
   let t=`[시아의 타로실] ${spread.name}\n${new Date().toLocaleString("ko-KR")}\n질문: ${q||"(없음)"}\n\n`;
   picked.forEach((c,i)=>t+=`${i+1}. ${spread.pos[i]} — ${c.ko}${c.reversed?" (역방향)":""}\n   ${c.reversed?c.rev:c.up}\n   상징: ${c.sym}\n`);
-  t+=`\n시아의 한마디:\n`+$("#siaSay").innerText.replace("🔮 시아의 한마디","").trim();
+  t+=`\n[풀이 화면 요약]\n`+$("#reading").innerText.slice(0,1500)+`\n\n시아의 한마디:\n`+$("#siaSay").innerText.replace("🔮 시아의 한마디","").trim();
   t+=`\n\n※ 전통 타로 상징에 따른 해석이며, 입증된 예측이 아님.`;
   return t;
 }
